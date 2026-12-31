@@ -23,7 +23,7 @@ device.name3=toroplus
 device.name4=tuna
 supported.versions=6.0 - 7.1.2
 supported.patchlevels=2019-07 -
-supported.vendorpatchlevels=2013-07
+supported.vendorpatchlevels=2013-07 -
 
 BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;
 IS_SLOT_DEVICE=0;
@@ -41,13 +41,13 @@ __do.cleanup=0__ will keep the zip from removing its working directory in /tmp/a
 
 __do.cleanuponabort=0__ will keep the zip from removing its working directory in /tmp/anykernel (by default) in case of installation abort.
 
-__supported.versions=__ will match against ro.build.version.release from the current ROM's build.prop. It can be set to a list or range. As a list of one or more entries, e.g. `7.1.2` or `8.1.0, 9` it will look for exact matches, as a range, e.g. `7.1.2 - 9` it will check to make sure the current version falls within those limits. Whitespace optional, and supplied version values should be in the same number format they are in the build.prop value for that Android version.
+__supported.versions=__ will match against ro.build.version.release from the current ROM's build.prop. It can be set to a list or range. As a list of one or more entries, e.g. `7.1.2` or `8.1.0, 9` it will look for exact matches, as a range, e.g. `7.1.2 - 9` it will check to make sure the current version falls within those limits. Whitespace is optional, and supplied version values should use the same number format as the build.prop value for that Android version. Leave this property empty to skip the version check.
 
-__supported.patchlevels=__ and __supported.vendorpatchlevels=__ will match against ro.build.version.security_patch and ro.vendor.build.security_patch, respectively, from the current system/vendor build.prop. They can be set as a closed or open-ended range of dates in the format YYYY-MM, whitespace optional, e.g. `2019-04 - 2019-06`, `2019-04 -` or `- 2019-06` where the last two examples show setting a minimum or maximum.
+__supported.patchlevels=__ and __supported.vendorpatchlevels=__ will match against ro.build.version.security_patch and ro.vendor.build.security_patch, respectively, from the current system/vendor build.prop. They can be set as an inclusive closed or open-ended range in YYYY-MM format, with optional whitespace: `2019-04 - 2019-06` (closed), `2019-04 -` (minimum), or `- 2019-06` (maximum). To require a single month, use equal endpoints such as `2019-04 - 2019-04`, not a bare date. The check uses the year and month, not the day. Leave either property empty to skip its corresponding check.
 
-`BLOCK=auto` instead of a direct block filepath enables detection of the device boot partition for use with broad, device non-specific zips. Also accepts any partition filename (from by-name), e.g. `boot`, `recovery` or `vendor_boot`.
+`BLOCK=auto` enables automatic partition detection for broad, device-independent zips. It searches the init_boot/ramdisk partition names before the boot/kernel names. To target a specific partition, supply a direct block filepath or a partition name (from by-name), e.g. `boot`, `recovery` or `vendor_boot`.
 
-`IS_SLOT_DEVICE=1` enables detection of the suffix for the active boot partition on slot-based devices and will add this to the end of the supplied `BLOCK=` path. Also accepts `auto` for use with broad, device non-specific zips.
+`IS_SLOT_DEVICE=1` enables slot-suffix detection on slot-based devices and aborts if the active slot cannot be determined. `IS_SLOT_DEVICE=auto` attempts the same detection but permits devices without an identifiable slot. The detected suffix is used for partition selection when available.
 
 `RAMDISK_COMPRESSION=auto` allows automatically repacking the ramdisk with the format detected during unpack. Changing `auto` to `gz`, `lzo`, `lzma`, `xz`, `bz2`, `lz4`, or `lz4-l` (for lz4 legacy) instead forces the repack as that format, and using `cpio` or `none` will (attempt to) force the repack as uncompressed.
 
@@ -55,7 +55,7 @@ __supported.patchlevels=__ and __supported.vendorpatchlevels=__ will match again
 
 `CUSTOMDD="<arguments>"` may be added to allow specifying additional dd parameters for devices that need to hack their kernel directly into a large partition like mmcblk0, or force use of dd for flashing.
 
-`SLOT_SELECT=active|inactive` may be added to allow specifying the target slot. If omitted the default remains `active`.
+`SLOT_SELECT=active|inactive` may be added to specify the target slot. If omitted, the default is normally `active`; during an OTA post-install environment (`/postinstall/tmp`), a detected slot defaults to `inactive`.
 
 `NO_BLOCK_DISPLAY=1` may be added to disable output of the detected final used partition+slot path for zips which choose to include their own custom output instead.
 
@@ -175,7 +175,7 @@ Now that you've got a ready zip for your device, you might be wondering how to k
 
 1. Fork my AnyKernel3 repo on GitHub
 
-2. `git clone https://github.com/<yourname>/AnyKernel3`
+2. `git clone https://github.com/<yourname>/<fork-name>` (use your own fork URL)
 
 3. `git remote add upstream https://github.com/osm0sis/AnyKernel3`
 
@@ -187,7 +187,7 @@ Now that you've got a ready zip for your device, you might be wondering how to k
 
 7. `git checkout master` then repeat steps 4-6 for any other devices you support
 
-Then you should be able to `git pull upstream master` from your master branch and either merge or cherry-pick the new AK3 commits into your device branches as needed.
+Keep the fork's master branch aligned with upstream: switch to master, run `git pull --ff-only upstream master`, then `git push origin master` to update the remote fork. Merge or cherry-pick the new AK3 commits into your device branches as needed. If fast-forward updating is not possible, inspect the divergence rather than force-pushing over device-specific work.
 
 ___For further support and usage examples please see the AnyKernel3 XDA thread:___ _https://forum.xda-developers.com/t/dev-template-anykernel3-easily-mod-rom-ramdisk-pack-image-gz-flashable-zip.2670512/_
 
